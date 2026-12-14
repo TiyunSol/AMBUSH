@@ -1,10 +1,10 @@
-# AMBUSH Datapack Guide — 1.1.9
+# AMBUSH Datapack Guide — 1.1.10
 
-Author encounters for Minecraft 1.21.1 using the current AMBUSH parser and actual bundled resources. The worked examples use resources shipped in AMBUSH 1.1.9. Each excerpt identifies its source and where the fields belong.
+Author encounters for Minecraft 1.21.1 using the current AMBUSH parser and actual bundled resources. The worked examples use resources shipped in AMBUSH 1.1.10. Each excerpt identifies its source and where the fields belong.
 
 ## Contents
 
-Start with "Build your first patrol" below. For a field lookup, use the tables in section 12.
+Start with "Build your first patrol" below. For a field lookup, use section 12 for field explanations or section 13 for the full lookup.
 
 1. Pack layout and resource IDs
 2. Easy and expanded definitions
@@ -25,8 +25,8 @@ Start with "Build your first patrol" below. For a field lookup, use the tables i
 1. Create a folder named `my_pack` in a test world's `datapacks` directory. Save the pack metadata from section 1 as `my_pack/pack.mcmeta`.
 2. Inside that folder, create `data/my_pack/ambushes/night_patrol.json` and paste the complete Midnight Horde example under "A first easy encounter" in section 11 into it. The path gives it the ID `my_pack:night_patrol`. Its display name comes from the JSON.
 3. Run `/reload`, then `/ambush admin check my_pack:night_patrol`. If the ID is missing from `/ambush list`, check that `pack.mcmeta` and `data` sit side by side. Check the reload log for the filename and any rejected fields.
-4. At night in the Overworld, run `/ambush my_pack:night_patrol` near open terrain with some cover. The example requests nine zombies and three husks outside the player's line of sight.
-5. Change the zombie entry's `amount` to three, reload and test a fresh patrol. If the cooldown prevents a manual test, an operator can toggle `/ambush admin always` for that test and toggle it off afterward. To check natural spawning, leave the encounter enabled and observe its night, chance and cooldown settings together.
+4. The bundled patrol requires the `standard` tier, which starts at stage 1 on the default curve. For a first test on a fresh world, remove only `conditions.progression` from your copy. Leave `conditions.dimensions` in place. At night in the Overworld, run `/ambush my_pack:night_patrol` near open terrain with cover. The patrol requests nine zombies and three husks outside the player's line of sight.
+5. Change the zombie entry's `amount` to three, reload and test a fresh patrol. Restore the progression requirement before testing natural spawns. Check the night, chance and cooldown settings with always mode off.
 
 ## 1. Pack layout and resource IDs
 
@@ -74,14 +74,19 @@ Reusable profiles use `schema_version` and either a base `action` or the support
 
 ## 3. Commands and testing
 
-Spawning and administration require operator permissions. Ordinary invasion participation is available to players.
+Operators can spawn encounters and use the admin commands. Players can check reputation, manage their own quests and participate in invasions.
 
 | Command | Behavior |
 |---|---|
 | `/ambush` | Command help |
 | `/ambush list` | Loaded compatible encounter IDs |
+| `/ambush reputation` | View your faction standing. |
+| `/ambush quest status` | View your active quest or bounty and its destination. |
+| `/ambush quest guide` | Request help with the active guide. A replacement bounty tracker requires a plain compass. |
+| `/ambush quest locate` | Retry a failed destination search. |
+| `/ambush quest abandon` | End the current order. Abandoning a hunt retires its tracker without paying the bounty. |
 | `/ambush <namespace:id> [player]` | Manual spawn using the exact ID |
-| `/ambush admin always` | Toggle the command player's manual eligibility bypass |
+| `/ambush admin always` | Toggle a testing bypass for the calling player’s eligibility checks. It can also affect automatic encounters. |
 | `/ambush clear` | Cancel pending work and queue owned-content cleanup |
 | `/ambush admin check [namespace:id]` | Registry validation or definition preflight |
 | `/ambush admin inspect` | Inspect an active vessel |
@@ -93,6 +98,8 @@ Spawning and administration require operator permissions. Ordinary invasion part
 | `/ambush admin spawning` | Toggle global natural spawning |
 | `/ambush admin spawning status` | Inspect spawning state |
 | `/ambush admin spawning <id> [enable\|disable]` | Toggle or explicitly set one encounter |
+| `/ambush admin vessel` | List disabled vessel types. |
+| `/ambush admin vessel <type> <enable\|disable>` | Choose `car`, `boat`, `airship` or `structure`. |
 | `/ambush enable [pack]`, `/ambush disable [pack]` | Namespace spawning controls |
 | `/ambush admin weights` | Ordinary encounter chance and weights |
 | `/ambush admin reputation` | Player faction standings |
@@ -116,13 +123,13 @@ Test the bundled AA car:
 /ambush admin inspect
 ```
 
-Toggle always mode off afterward. This release has no `/ambush player` subtree and no root `/ambush rate` or `/ambush always`. Always mode does not change natural scheduling or make invalid hardware valid.
+The example assumes always mode was initially off. Run `/ambush admin always` again afterward to restore normal checks. While enabled it can bypass stage and reputation requirements on natural checks for that player. A successful forced spawn does not establish natural eligibility or confirm that the vessel’s controls work.
 
 Safe mode protects terrain from supported AMBUSH-owned cannon projectiles, explosions and fragments. CBC's zero durability mass also disables protected shells' direct-hit entity damage; explosions and fragments retain native entity damage. It is not blanket player invulnerability or protection from unrelated guns.
 
 ## 4. Triggers, conditions and progression
 
-Built-in trigger types include `interval`, `portal`, `block_active`, `structure`, `kill`, `vanilla_raid_wave`, `first_dimension_entry`, `villager_trade` and `scorched_guns_raid_start`. `command` is not a root trigger.
+Built-in trigger types include `intro`, `interval`, `portal`, `block_active`, `structure`, `kill`, `vanilla_raid_wave`, `first_dimension_entry`, `villager_trade` and `scorched_guns_raid_start`. `command` is not a root trigger.
 
 - Common trigger fields are `check_every_ticks`, `cooldown_ticks` and `chance`. Failed eligibility, failed placement and successful spawning are distinct outcomes.
 - Chance supports `mode`, `base`, `increase_on_failure`, `max`, `reset_on_success` and `after_success`. Chance gates candidates; `weight` chooses among qualifying alternatives. Weight is not a percentage.
@@ -133,7 +140,9 @@ Conditions cover dimension, biome/tag, structures/groups, height, time, weather,
 
 Unlocks separate `progress` from `activation`, delay, consumption and repeatability. Supported progress events include kills, kills at structures, activity/biome time and configured event types. `consume_on_attempt` and `consume_on_success` act at different points. `repeatable` governs rearming. `first_unlock_weight`, `first_success_weight` and `weight_scaling` belong to unlock probability/selection, not the shared ship timer.
 
-Encounter-specific unlocks and `conditions.progression` are separate. The default stages 0–3 use 0/10/40/100 qualifying kills; stage 4 uses the configured End advancement. Keep stage requirements reachable in a custom curve.
+Encounter unlocks and `conditions.progression` are separate checks. The bundled curve starts stages 0, 1, 2 and 3 at 0, 10, 40 and 100 points. A qualifying monster kill counts for one point and a credited ship defeat counts for five. Stage 4 requires both 100 points and `minecraft:end/root`. A condition can specify a `curve` and `tier`, plus a `faction` when its reputation limit should apply. The default `elite` tier also requires one victory on `ambush:combat`.
+
+For `unlock.progress.event`, `obtain_item` takes an `item` ID or item tag. The Skeleton Artillery Car uses `#ambush:artillery_progression`, which includes casting sand and cannon parts. The Pillager Twin Autocannon Plane uses `travel_distance` with `distance` 8000 and `maximum_sample_distance` 96 in the Overworld. Its unlock and the reputation required for a natural encounter are independent.
 
 ## 5. Entities, equipment and armor sets
 
@@ -161,6 +170,8 @@ Placement options include source references, `spawn_anchor`, fixed anchors, offs
 
 Formations use members, inheritance, offsets, shared facing, health and convoy roles. Member arrays can be replaced by profile overrides. Ropes and suspended children need real connectors, valid child ownership and supported winch controls.
 
+For large formations, `minimum_launch_inhabited_ticks` checks each member’s launch footprint before the formation appears. Both bundled five-plane squadrons use 1200 ticks, about one minute of prior chunk activity at 20 TPS. This checks the launch site only. An aircraft can still fly into new terrain.
+
 Navigation includes `ship_ai`, `patrol`, `convoy`, `tactical_role`, `tactics`, `target_direction`, `rammer`, `unreachable_target_policy`, threat ranges and target priority. Acquisition range, weapon range and minimum engagement range are independent. Faction priority does not bypass ballistic or visibility checks.
 
 ## 7. Controls, weapons and ammunition
@@ -181,7 +192,11 @@ Cannon stages are assembly, first load, acquisition, measured aiming, readiness/
 - `cannon_fire_mode:"activations"` uses the authored activation battery. Salvo readiness/alignment settings belong to their selected firing mode.
 - `autocannon_ammo_box_refill_ticks` controls the supported ammunition-box refill path; it is not a general infinite-ammo flag.
 
+Use `target_mobs: false` on the ship action to exclude individual mobs from the whole ship’s targeting, or on one `redstone_activations[]` entry to restrict just that weapon. Ships and players retain their own targeting rules. This lets a merchant escort reserve its heavy guns for vessels while its autocannons still engage mobs.
+
 Verify actual shots, ammunition consumption and repeat fire. Button presses and native requests are not projectiles. Check pitch polarity on your drivetrain by aiming at a target above the barrel.
+
+`ammunition_fallbacks` maps a missing ammunition ID to an available alternative. The Pillager Cast Iron Battery uses it in `wave.groups[].rolling_cannon` for an HE shell with an impact fuze. The Cast Iron Twin Cannon Car uses shrapnel instead. Both keep their fragment shells when the original round is available.
 
 ## 8. Lifecycle, health, rewards and inventories
 
@@ -197,17 +212,23 @@ Inventories use `container_loot`, hopper contents, explicit stack components and
 
 Factions define relations, classification, standing, equipment and events. Bounds, hostility/alliance thresholds, gains/losses, decay and vessel reputation rewards are independent settings. Bundled standing spans -10000..10000 with alliance at 5000. Fixed-attitude factions can remain hostile regardless of numeric standing.
 
+`reputation_icon` selects the faction’s HUD sprite. A custom GUI sprite such as `my_pack:reputation/crew` belongs in the client resource pack at `assets/my_pack/textures/gui/sprites/reputation/crew.png`. The optional `reputation_hud_advancement` gates the display. The End faction uses `minecraft:end/root`. Passive decay does not produce notifications.
+
 Support resources configure alliance routes and weighted choices. Periodic gifts use `enabled`, `check_every_ticks`, `cooldown_ticks`, `chance_at_ally`, `chance_at_max`, `enemy_ship_bonus`, `elite_ship_bonus`, `boss_ship_bonus`, `maximum_bonus` and `gifts`. Entries select `ambush`, weight, reputation bounds, player height and dimensions. Probabilities are fractions. Gift intervals must be at least 100 ticks; cooldown must be at least the interval. `gift_defeat_tier` classifies destruction credit rather than directly spawning a reward.
 
-Natural metadata supports `curve`, `pool`, `threat_tier`, `progression_stage`, `encounter_weight`, `selection_chance`, `budget`, `attitudes` and `follow_up`. Curves supply windows, pools, reputation bands, tier weights, progression thresholds/advancements, multiplayer sharing and follow-up policy.
+Natural metadata supports `curve`, `pool`, `threat_tier`, `progression_stage`, `encounter_weight`, `selection_chance`, `budget`, `attitudes`, `follow_up` and `bounty`. Curves supply windows, pools, reputation bands, tier weights, progression thresholds/advancements, multiplayer sharing and follow-up policy.
 
 At 1x speed and 20 TPS, the bundled normal window spans 60 to 140 active-play minutes (3 to 7 Minecraft days), with 100 minutes most likely. The major window spans 80 to 140 minutes, with 120 most likely. These are shared opportunities, not independent timers per ship. `encounter_weight` is relative selection; `selection_chance` is a fractional gate. Failed placement retains the opportunity for retry. Nearby players share budget timing.
+
+For an effect that speeds up normal patrols, set `raider_omen_multiplier` on the primary curve. Raider’s Draught grants Raider’s Omen for 30 minutes. The bundled multiplier is 6. Use 1 to disable the acceleration. The effect leaves cooldowns, follow-ups and progression alone.
+
+`kill_reinforcements` uses entity IDs as keys. Each rule has `cooldown_ticks`, optional `conditions` and a `tiers` array. Each tier supplies `kill_count`, `chance_percent` and a list of `encounters`. The default pillager rule requires the surface. Starting at 10 kills it rolls 3% on qualifying kills. At 40 kills the higher tier takes over with 6% and a larger pool. Successful calls share a 120,000-tick cooldown.
 
 Nonmanaged ordinary encounters, kills/unlocks, support, gifts, scripted fleets and invasions have separate scheduling owners. The ambient window is not a universal cooldown. New ambient content should join an appropriate pool unless a separate clock is intentional.
 
 ## 10. Invasions, rendering and integrations
 
-Invasion profiles combine objective, waves, budget, quality scaling, encounter pools, conditions and overrides. The naval example below is complete. Overrides can remove ordinary capture/reward/lifetime behavior; check null removals. Lives, ready checks, intermission, timeout, wave budgets and boss cadence are independent controls.
+Invasion profiles combine objective, waves, budget, quality scaling, encounter pools, conditions and overrides. The naval example below shows only the wave settings. Keep the rest of the profile. Overrides can remove ordinary capture/reward/lifetime behavior; check null removals. Lives, ready checks, intermission, timeout, wave budgets and boss cadence are independent controls.
 
 Render resources set defaults by vessel action type. `force_render` can select supported tracking/render/release distances and audience. Client tracking does not forceload server terrain or establish collision safety.
 
@@ -225,6 +246,7 @@ A standalone resource path introduces a complete file. For an **excerpt**, open 
 - Naval invasion · Rendering defaults · Faction aliases · Loot aliases · Define an equipment set for artillery crew
 - Three-ship Berry fleet · Escort a fishing convoy to the ocean · Reinforce a vanilla raid
 - Spawn a roadside field gun · Call a villager artillery boat · Target enemies behind cover
+- Turn a captain defeat into a village defense · Special Delivery · Configure a chase plane · Offer a ship bounty · Protect the villagers
 
 ### A first easy encounter
 
@@ -241,6 +263,10 @@ A standalone resource path introduces a complete file. For an **excerpt**, open 
   "cooldown_group": "normal_night",
   "distance": 34,
   "conditions": {
+    "progression": {
+      "curve": "ambush:default",
+      "tier": "standard"
+    },
     "dimensions": [
       "minecraft:overworld"
     ]
@@ -1100,6 +1126,10 @@ This easy-format encounter keeps the patrol and gun together using its mob list 
   "distance": 48,
   "cluster_radius": 6,
   "conditions": {
+    "progression": {
+      "curve": "ambush:default",
+      "tier": "standard"
+    },
     "dimensions": [
       "minecraft:overworld"
     ],
@@ -1179,7 +1209,7 @@ Excerpt from `data/ambush/ambushes/_villager_artillery_boat.json`.
 
 #### Target enemies behind cover
 
-Both Cast Iron Phantom variants set `"ignore_target_cover": true` on the **ship action**. This lets the ship acquire covered players and underground hostile mobs. Faction eligibility, weapon range, alignment and physical projectile collisions still apply. Omit the field or set it to `false` for normal targeting. Add this field beside the ship action’s `type`, as in `data/ambush/ambushes/_cast_iron_phantom_ship.json`:
+Both Cast Iron Phantom variants set `"ignore_target_cover": true` on the **ship action**. This lets the ship acquire covered players and underground hostile mobs. Faction eligibility, weapon range, alignment and physical projectile collisions still apply. Omit the field or set it to `false` for normal targeting. Place the field beside `type`. Excerpt from the ship action in `data/ambush/ambushes/_cast_iron_phantom_ship.json`:
 
 ```json
 {
@@ -1190,6 +1220,8 @@ Both Cast Iron Phantom variants set `"ignore_target_cover": true` on the **ship 
 ### Turn a captain defeat into a village defense
 
 In Outpost Captain Retaliation, the evoker carries the tag `outpost_captain_evoker`. The objective matches that tag, so killing a guard cannot award the quest. To adapt it, give your chosen mob a unique tag and use the same value in `success_events.mob_objective.tag`.
+
+For the placement of the captain and guards, the easy encounter sets `anchor_structure` to `minecraft:pillager_outpost`. The expanded form uses `wave.anchor_structure`. That anchor controls where the group appears. The village in the reward is the next destination.
 
 Excerpt from `data/ambush/ambushes/_outpost_captain_retaliation.json`.
 
@@ -1207,7 +1239,7 @@ Excerpt from `data/ambush/ambushes/_outpost_captain_retaliation.json`.
           "destination": {
             "type": "structure",
             "id": "#minecraft:village",
-            "search_radius": 2048
+            "search_radius": 8192
           },
           "guide": "compass",
           "waves": 3,
@@ -1223,7 +1255,118 @@ Excerpt from `data/ambush/ambushes/_outpost_captain_retaliation.json`.
 }
 ```
 
-The reward searches up to 2,048 blocks for a structure in the village tag. The guide is a compass dropped at the objective. The drop glows, and destroying it ends this quest. Reaching the destination leads into three waves of the named invasion. Change the destination and invasion together when adapting the route.
+The reward searches up to 8,192 blocks for a structure in the village tag. The guide is a compass dropped at the objective. The drop glows, and destroying it ends this quest. Reaching the destination leads into three waves of the named invasion. Change the destination and invasion together when adapting the route.
+
+### Special Delivery
+
+To start one encounter after a milestone, use an expanded `intro` trigger. This example starts the timer when the player earns Create’s Precision Mechanism advancement. It tries to spawn the balloon after 100 active ticks and retries every 200 ticks if the location or conditions prevent it.
+
+Excerpt from `data/ambush/ambushes/_precision_mechanism_balloon.json`.
+
+```json
+{
+  "trigger": {
+    "type": "intro",
+    "on_advancement": "create:precision_mechanism",
+    "after_ticks": 100,
+    "check_every_ticks": 200,
+    "award_advancement": "ambush:progression/special_delivery"
+  }
+}
+```
+
+For a timed introduction without a milestone, omit `on_advancement`. The timer counts eligible play time for each player while natural spawning is enabled. It pauses in creative and spectator modes. A successful spawn completes the introduction once for that player and grants the optional `award_advancement`. Omit `chance`, `unlock` and `natural_airship` on this encounter.
+
+### Configure a chase plane
+
+Start with the Pillager Twin Autocannon Plane profile. The excerpt below goes inside its `action`. Set `position` to the flight controller’s local coordinates in your own template. The `sight_activation` must match a firing activation on that plane.
+
+Excerpt from `data/ambush/ambush_ship_profiles/pillager_twinautocannon_plane.json`.
+
+```json
+{
+  "ship_ai": {
+    "mode": "plane_chase",
+    "target_range": 1152,
+    "distance": 64,
+    "height_offset": 3,
+    "require_living_crew": true,
+    "attack_run": {
+      "break_off_distance": 48,
+      "extension_distance": 128,
+      "climb_blocks": 38,
+      "sight_activation": "port_gun"
+    },
+    "typewriter_controls": {
+      "layout": "swallow",
+      "position": [
+        9,
+        2,
+        4
+      ],
+      "bank_degrees": 50,
+      "pitch_degrees": 30,
+      "deadband_degrees": 3,
+      "pitch_lookahead_ticks": 64,
+      "minimum_ground_clearance": 28,
+      "terrain_lookahead_blocks": 224,
+      "launch_straight_ticks": 200,
+      "pitch_trim_degrees": 15
+    }
+  }
+}
+```
+
+The example requests a break at 48 blocks, an extension to 128 and a 38-block climb before returning. `extension_distance` must exceed twice `break_off_distance`. Increase `minimum_ground_clearance` and `terrain_lookahead_blocks` together if the plane starts climbing too late.
+
+For a figure eight, change `mode` to `plane_figure8` and remove `attack_run`. In an inherited profile, set `attack_run` to `null` in `overrides.ship_ai` to remove it. The bundled `pillager_twinautoaimcannon_plane` uses this pattern. For a side-firing gunship, choose `plane_gunship_orbit`, set `side` to `left` or `right` and use `orbit_bank_degrees` for the bank angle.
+
+### Offer a ship bounty
+
+To make an existing natural airship available to cartographers, add `bounty` inside its `natural_airship` object. This excerpt from the Illager Berry Ship keeps the normal schedule and selection rules in the original file.
+
+Excerpt from `data/ambush/ambushes/_illager_berry_ship.json`.
+
+```json
+{
+  "natural_airship": {
+    "bounty": {
+      "distance": 896,
+      "arrival_radius": 64,
+      "emeralds": 30,
+      "backup": {
+        "ambush": "ambush:_illager_rope_ship",
+        "chance": 0.22,
+        "at_or_below_percent": 60
+      }
+    }
+  }
+}
+```
+
+The compass points to a patrol area 896 blocks from the player. Within 64 blocks of the destination the patrol can appear. The compass then follows the ship. Destroying the marked ship earns 30 emeralds. At 60% hull the ship gets one 22% chance to call the Rope Ship. Omit `backup` for a solo hunt. An encounter with a boss bar keeps its own scripted events and cannot define bounty backup.
+
+The encounter needs one immediate airborne `sable_structure`. It may also include `fog`. A purchased notice keeps the named target. `bounty_early_chance` on the primary curve affects notices only. The bundled value of 0.15 allows consideration of ships one stage ahead on 15% of draws and two ahead on 2.25%. Explicit unlocks, reputation, location and cooldown checks still apply.
+
+### Protect the villagers
+
+Village Watch starts with at least five villagers within 64 blocks. Losing 80% of the protected villagers ends the defense. Change the objective in an invasion profile and retain its waves, pool and rewards.
+
+Excerpt from `data/ambush/ambush_invasions/village_watch.json`.
+
+```json
+{
+  "objective": {
+    "type": "defend_villagers",
+    "villager_radius": 64,
+    "minimum_villagers": 5,
+    "loss_percent": 80,
+    "respawn_grace_ticks": 200
+  }
+}
+```
+
+Use `defend_villagers` without `lives_are_fatal: true`. For a defense based on damage to a building, keep `defend_structure` and give it an `ambush` ID. Its optional `warn_at_damage_percent` must be lower than `fail_at_damage_percent`.
 
 ## 12. Field guide for pack authors
 
@@ -1263,6 +1406,10 @@ These paths start at the encounter root. The raid fields apply to a `vanilla_rai
 | `trigger.maximum_per_raid` | Caps how many times this reinforcement can appear during the same raid. |
 | `unlock.progress` | Describes what must happen to earn an unlock, such as completing a kill requirement. |
 | `unlock.activation` | Controls when earned progress can activate the encounter. Use it when the consequence should happen later, such as after leaving a structure. |
+| `trigger.after_ticks` | Required for `intro`. Use 20 to 1,000,000,000 ticks. Both this delay and `check_every_ticks` must be multiples of 20. The retry interval defaults to 100 ticks. |
+| `trigger.on_advancement` | Wait for this advancement before starting the intro timer. |
+| `trigger.award_advancement` | Optional advancement to grant after a successful intro. |
+| `unlock.award_advancement` | Optional advancement tied to an encounter unlock, as in the dirt Phantom encounter. |
 
 ### Add a vessel to the natural rotation
 
@@ -1278,6 +1425,11 @@ In an expanded encounter, put the vessel under `actions` and the scheduling sett
 | `natural_airship.budget` | Selects the timing budget, such as `normal` or `major`. |
 | `natural_airship.threat_tier` | Assigns the encounter to a tier used by the curve's tier weights. |
 | `natural_airship.encounter_weight` | Adjusts this entry's relative weight among eligible candidates. To change the time between opportunities, edit the curve window instead. |
+| `natural_airship.bounty.emeralds` | Required payout of 1 to 64 emeralds. Omit the entire `bounty` object to exclude a ship. |
+| `natural_airship.bounty.distance` | Horizontal distance to the patrol area, 128 to 29,999,984 blocks. Default 768. |
+| `natural_airship.bounty.arrival_radius` | Arrival radius in blocks, 1 to 256 and less than `distance`. Default 64. |
+| `natural_airship.bounty.weight` | Optional relative weight within the bounty tier, 0.001 to 10,000. Defaults to the encounter weight. |
+| `natural_airship.bounty.backup` | Optional reinforcement with an `ambush` ID, `chance` from 0 to 1 (default 0.25) and `at_or_below_percent` for remaining hull (1 to 100, default 60). |
 
 ### Tune faction standing and invasion pacing
 
@@ -1292,6 +1444,10 @@ These settings live in their own resources. For a faction, edit `standing` in `a
 | `waves.count` | Number of waves in the invasion. |
 | `waves.telegraph_ticks` | Length of the wave warning, in ticks. |
 | `waves.intermission_ticks` | Time between waves, in ticks. |
+| `boss_bar.phase_messages` | Optional text for `objective`, `telegraph`, `spawn`, `fight` and `intermission`. The endless profile uses `{wave}` in the intermission message. |
+| `boss_bar.show_timer` | Include the phase timer in the invasion display. |
+| `waves.highlight_remaining_percent` | Highlight remaining enemies late in a wave. |
+| `waves.show_enemy_direction` | Show the direction of the remaining enemies. |
 | `waves.boss_every` | Spacing of boss waves. The bundled naval value of 3 schedules one every third wave. |
 
 
@@ -1304,7 +1460,7 @@ An optional object enables a feature or customizes an existing one. Its children
 | Field | Purpose and omission behavior |
 |---|---|
 | `title` | Names the order. The fallback is "Encounter orders". An authored title can contain 1 to 96 characters. |
-| `destination.type` | Use `area` for an exact horizontal position, `biome` for terrain, or `structure` for a generated site. An area requires `x` and `z`. A biome or structure uses `id`. Its optional `search_radius` defaults to 1,024 blocks and accepts 32 to 2,048. |
+| `destination.type` | Use `area` for an exact horizontal position, `biome` for terrain, or `structure` for a generated site. An area requires `x` and `z`. A biome or structure uses `id`. The default `search_radius` is 1,024 blocks. Biomes accept 32 to 2,048 blocks and structures accept 32 to 8,192. |
 | `destination.dimension` | Specifies the dimension for the destination. |
 | `guide` | Selects a compass or map. The default is `compass`. |
 | `delivery` | Places the guide in the inventory, on the hotbar, or at the defeated objective. Use `inventory` (default), `hotbar`, or `objective_drop`. |
@@ -1358,6 +1514,21 @@ An optional object enables a feature or customizes an existing one. Its children
 
 **Typewriter encounter hooks.** The root `typewriter` object is optional. Its `mode` accepts `fire` (default) or `trigger`. Set any of `on_start`, `on_success`, and `on_failure` to invoke the corresponding Typewriter entries at that point in the encounter. Each supplied hook must identify between 1 and 16 entries. These are encounter lifecycle hooks. Vessel key controls are configured on the vessel.
 
+**Flight controls.** On a flying `sable_structure`, the three plane modes require `ship_ai.typewriter_controls`. The encounter hooks above are separate. Use a linked Typewriter or a compatible Create controller on a lectern. All positions are local to the schematic.
+
+| Field in `typewriter_controls` | Use |
+|---|---|
+| `layout`, `position` | Choose `stunt` (default), `swallow`, `gladius` or `lectern`. Set `position` to the controller’s three integer coordinates. |
+| `pitch_up`, `pitch_down`, `roll_left`, `roll_right` | Override the control keys. Default pitch uses S and W. Roll uses A and D except on `gladius`, which uses Q and E. |
+| `yaw_left`, `yaw_right`, `hold_keys` | Configure both yaw keys together. `swallow` uses Q and E, `gladius` uses A and D. Held keys must be distinct from steering keys. A lectern supports W, S, A, D, Space and Shift. |
+| `bank_degrees`, `pitch_degrees` | Set the steering bank (1 to 60, default 24) and pitch (1 to 45, default 15). |
+| `deadband_degrees` | Ignore small corrections within this angle, 0.25 to 15 degrees. Default 3. |
+| `pitch_trim_degrees`, `pitch_lookahead_ticks` | Set the cruising nose angle from -20 to 25 degrees and pitch prediction from 0 to 100 ticks. Both default to 0. |
+| `minimum_ground_clearance`, `terrain_lookahead_blocks` | Set clearance from 0 to 128 blocks and terrain preview from 0 to 256 blocks. Clearance defaults to 0. Positive clearance enables a default preview of 128. A positive preview requires positive clearance. |
+| `launch_straight_ticks` | Delay the first turn for 0 to 400 ticks. Default 0. |
+
+`ship_ai.attack_run` is optional and applies only to `plane_chase`. Set `break_off_distance` from 8 to 256 (default 48), `extension_distance` from 32 to 1,536 (default 320) and `climb_blocks` from 0 to 128 (default 32). `sight_activation` names the firing activation used for aiming. For `plane_gunship_orbit`, `side` defaults to `right` and `orbit_bank_degrees` defaults to 30, within 1 to 60.
+
 **Vessel controls.** Edit these on the vessel action or in its profile. Hardware positions are local to the template.
 
 | Field | Effect |
@@ -1368,10 +1539,14 @@ An optional object enables a feature or customizes an existing one. Its children
 | `conditional_controls.interval_ticks` | Time between rule evaluations. Default 10 ticks, allowed 1 to 200. The object requires a nonempty `rules` list. |
 | `conditional_controls.rules[].outputs[].operation` | Selects the physical operation. Use `set_analog` with `signal`, `set_powered` with `powered`, `pulse` with `pulse_ticks`, or `set_rope_length` with `length`. The rope length accepts 1 to 512. |
 | `conditional_redstone_sequences[].release_controls_on_completion` | Releases claimed controls after a one-shot sequence finishes. A repeating sequence cannot enable it. |
+| `minimum_launch_inhabited_ticks` | On `sable_formation`, require 0 to 3,600,000 inhabited ticks at each launch footprint. Default 0 disables the check. |
+| `isolate_redstone_links` | Give each spawned copy its own wireless channels so nearby copies do not share orders. |
+| `spawn_valve_turns[]` | Operate up to 32 valve handles at startup. Set each unique local `position`, `turns` (1 to 32, default 1) and optional `reverse` (default false). |
+| `spring_angle_overrides[]` | Set up to 32 springs by unique local `position` and `degrees` from 1 to 360. |
 
 ## 13. Field lookup by resource and object
 
-Start with the resource you are editing. Each row names a JSON object and the fields that belong inside it. A root row describes the top of the file. In a path, `[]` means one element of a list. In a map, `<key>` stands for an ID, tier, component or name supplied by the pack. For loot and faction aliases, the entire file is a map from an old ID to its replacement ID.
+Start with the resource you are editing. For plane-specific defaults, use the flight controls table in section 12. The general ship defaults apply to other navigation modes. Each row names a JSON object and the fields that belong inside it. A root row describes the top of the file. In a path, `[]` means one element of a list. In a map, `<key>` stands for an ID, tier, component or name supplied by the pack. For loot and faction aliases, the entire file is a map from an old ID to its replacement ID.
 
 The value labels describe forms used in shipped resources. A field labeled **validator** also has an explicit entry in the reader, but this lookup has no bundled value of that shape. A null in a profile override can remove an inherited setting. Check the concrete action before using that value directly. The tables combine alternatives. Use the fields for the selected trigger, action, reward or objective type. Minecraft defines the contents of block properties, item components and NBT.
 
@@ -1385,6 +1560,7 @@ Start with Midnight Horde. Its mob list defines the patrol, its preset selects t
 | **Root** | validator: `attempts`, `default_faction_behavior`, `effects`, `max_y`, `min_y`, `radius`, `sounds`, `wave` |
 | **Root** | text: `banner`, `cooldown_group`, `default_faction`, `description`, `format`, `kill_entity`, `mob`, `name`, `preset`, `sound`, `trigger` |
 | **Root** | number: `chance`, `check_every_seconds`, `cluster_radius`, `cooldown_seconds`, `count`, `distance`, `first_success_weight`, `first_unlock_weight`, `kill_count`, `minimum_distance`, `weight` |
+| **Root** | text: `anchor_structure` |
 | **Root** | object: `conditions`, `particles`, `success_events`, `unlock`, `weight_scaling` |
 | **Root** | boolean: `spawn_near_player` |
 | `actions[]` | boolean: `adapt_terrain`, `avoid_line_of_sight`, `managed`, `required`, `show_boss_bar` |
@@ -1490,7 +1666,10 @@ Use the mixed-cart raid reinforcement for a raid-wave trigger, or the fishing co
 | `failure_events.actions[]` | validator: `ambush`, `command`, `type` |
 | `ftb_quests` | validator: `on_failure_task_tag`, `on_start_task_tag`, `on_success_task_tag` |
 | `natural_airship` | list: `attitudes` / text: `budget`, `curve`, `pool`, `repeat_group`, `threat_tier` / object: `conditions`, `follow_up` / number: `encounter_weight`, `progression_stage`, `selection_chance` / boolean: `respect_definition_cooldown` |
+| `natural_airship.bounty` | number: `emeralds`, `distance`, `arrival_radius`, `weight` / object: `backup` |
+| `natural_airship.bounty.backup` | text: `ambush` / number: `chance`, `at_or_below_percent` |
 | `natural_airship.conditions` | list: `faction_reputation` |
+| `natural_airship.conditions` | boolean: `near_surface_water` |
 | `natural_airship.conditions.faction_reputation` | validator: `attitude`, `faction`, `max`, `min` |
 | `natural_airship.conditions.faction_reputation[]` | text: `faction` / number: `max` |
 | `natural_airship.follow_up` | validator: `allow_same_encounter` / number: `chance_percent`, `max_chain_depth` / object: `delay_window` |
@@ -1499,25 +1678,29 @@ Use the mixed-cart raid reinforcement for a raid-wave trigger, or the fishing co
 | `success_events.mob_objective` | validator: `announce`, `description`, `rewards`, `tag` |
 | `success_events.rewards[]` | number: `amount`, `amplifier`, `duration_ticks` / text: `effect`, `faction`, `track`, `type` |
 | `trigger` | object: `chance` / number: `chance_per_wave`, `check_every_ticks`, `cooldown_ticks`, `final_wave_chance`, `maximum_per_raid`, `minimum_cooldown_ticks` / text: `entry_group`, `final_wave_requires_entity`, `type` / validator: `minimum_omen_level`, `raid_ids` / list: `omen_level_chances`, `to_dimensions` / boolean: `retain_successful_roll`, `spawn_at_raid_center` |
+| `trigger` (intro) | number: `after_ticks`, `check_every_ticks`, `cooldown_ticks`, `minimum_cooldown_ticks` / text: `on_advancement`, `award_advancement` |
 | `trigger.chance` | number: `after_success`, `base`, `increase_on_failure`, `max` / text: `mode` / boolean: `reset_on_success` |
 | `trigger.omen_level_chances[]` | number: `chance_per_wave`, `final_wave_chance`, `minimum_level` |
 | `unlock` | object: `activation`, `progress` / validator: `consume_on_attempt` / boolean: `consume_on_success`, `repeatable` |
+| `unlock` | text: `award_advancement` |
 | `unlock.activation` | object: `conditions` / number: `delay_ticks` / validator: `structures` / text: `type` |
 | `unlock.activation.conditions` | number: `max_y`, `min_y` / text: `time` |
 | `unlock.progress` | validator: `block`, `direction`, `distance`, `entities`, `from_dimensions`, `hysteresis`, `max_y`, `maximum_sample_distance`, `min_y`, `once_per_entry`, `require_each_entity`, `time_window_seconds` |
 | `unlock.progress` | validator: `time_window_ticks`, `y_level`, `y_relation`, `y_tolerance` |
 | `unlock.progress` | list: `blocks`, `to_dimensions` |
 | `unlock.progress` | object: `conditions`, `required_kills` |
-| `unlock.progress` | number: `count`, `duration_seconds`, `duration_ticks` |
-| `unlock.progress` | text: `entity`, `event` |
+| `unlock.progress` | number: `count`, `duration_seconds`, `duration_ticks`, `distance`, `maximum_sample_distance` |
+| `unlock.progress` | text: `entity`, `event`, `item` |
 | `unlock.progress` | boolean: `reset_on_exit` |
 | `unlock.progress.conditions` | list: `biomes`, `dimensions`, `faction_reputation`, `structures` |
 | `unlock.progress.conditions.faction_reputation[]` | text: `faction` / number: `max` |
 | `unlock.progress.required_kills` | number: `count` / validator: `entities` / text: `entity` |
 | `wave` | number: `cluster_radius`, `concealment_radius`, `maximum_attempts_per_member`, `minimum_radius`, `radius` / list: `groups` |
+| `wave` | text: `anchor_structure` |
 | `wave.groups[]` | number: `aggro_range`, `count`, `deaggro_range`, `nearby_player_range` / boolean: `avoid_line_of_sight`, `persistent` / text: `entity`, `faction`, `placement` / object: `equipment`, `rolling_cannon` / list: `tags` |
 | `wave.groups[].equipment` | text: `mainhand` |
 | `wave.groups[].rolling_cannon` | object: `ammunition`, `propellant` / boolean: `approach_raid` / text: `barrel`, `breech`, `chamber`, `spring`, `type` / number: `fire_rate`, `magazine_size`, `minimum_range`, `range`, `reload_ticks`, `retreat_range`, `rounds` |
+| `wave.groups[].rolling_cannon` | object: `ammunition_fallbacks` |
 | `wave.groups[].rolling_cannon.ammunition` | object: `components` / number: `count` / text: `id` |
 | `wave.groups[].rolling_cannon.propellant` | number: `count` / text: `id` |
 | `weight_scaling` | number: `maximum`, `per_unit`, `start_at` / validator: `minimum` / text: `mode` |
@@ -1546,6 +1729,12 @@ These settings live on an action or within the named child object. The field set
 | **Root** | boolean: `orient_on_spawn`, `preserve_clear_spawn_position`, `preserve_initial_propulsion_direction`, `protect_intact_hull_from_split`, `reanchor_before_assembly`, `require_clear_path`, `require_flat_ground`, `required`, `show_boss_bar`, `steering_follows_propulsion_direction`, `stuck_escape_enabled`, `unattended_force_forward_thrust` |
 | **Root** | list: `additional_glue`, `assembly_origin`, `auto_aim_turrets`, `cannon_mechanical_aiming`, `choices`, `colors`, `combat_target_mob_types`, `conditional_redstone_sequences`, `crew_unseating`, `defense_rewards`, `destroyed_rewards`, `engine_direction_overrides` |
 | **Root** | list: `engine_heat_overrides`, `entities`, `initial_hopper_contents`, `members`, `propeller_direction_overrides`, `propeller_swivel_positions`, `redstone_activations`, `required_mods`, `rope_links`, `sable_events`, `sides`, `spawn_anchor_position` |
+| **Root** | boolean: `target_mobs`, `isolate_redstone_links` / number: `minimum_launch_inhabited_ticks` / list: `spawn_valve_turns`, `spring_angle_overrides` |
+| `spawn_valve_turns[]` | list: `position` / number: `turns` / boolean: `reverse` |
+| `spring_angle_overrides[]` | list: `position` / number: `degrees` |
+| `redstone_activations[]` | boolean: `target_mobs` |
+| `redstone_activations[].cannon_alignment` | number: `preferred_arc_degrees`, `maximum_aim_wait_ticks` |
+| `initial_cannon_loads[]`, `cannon_reloads[]` | object: `ammunition_fallbacks` for a shell specified by `shell_stack_snbt` |
 | **Root** | list: `spawns`, `steering_controls`, `throttle_signal_by_y`, `unmanaged_analog_control_positions`, `waves` |
 | **Root** | number: `after_ticks`, `arc_degrees`, `assembly_split_quiet_ms`, `attempts`, `autocannon_ammo_box_refill_ticks`, `behind_offset`, `block_break_reputation`, `build_clearance`, `cannon_alignment_tolerance_degrees`, `cannon_button_rest_ticks`, `cannon_button_ticks`, `cannon_fire_interval_seconds` |
 | **Root** | number: `cannon_fire_range`, `cannon_hull_aim_fraction`, `cannon_load_batch_size`, `cannon_max_ship_tilt_degrees`, `cannon_mechanical_aim_update_ticks`, `cannon_player_safety_range`, `cannon_reload_delay_ticks`, `cannon_reload_minimum_ticks`, `cannon_salvo_min_ready`, `cannon_swivel_aim_update_ticks`, `cannon_swivel_settle_ticks`, `clutch_above_range` |
@@ -1836,6 +2025,11 @@ These settings live on an action or within the named child object. The field set
 | `ship_ai` | text: `broadside_side`, `mode`, `recovery_turn_side`, `side` |
 | `ship_ai` | boolean: `come_about_enabled`, `come_about_flip_side`, `commit_recovery_turn_side`, `enabled`, `preserve_broadside_recovery`, `preserve_orbit_recovery`, `vertical_priority` |
 | `ship_ai` | list: `hull_max_offset`, `hull_min_offset`, `hull_origin_local`, `lift_propellers`, `motion_clutches` |
+| `ship_ai` | object: `typewriter_controls`, `attack_run` / number: `orbit_bank_degrees`, `orbit_rudder_lead_degrees` |
+| `ship_ai.typewriter_controls` | text: `layout`, `pitch_up`, `pitch_down`, `roll_left`, `roll_right`, `yaw_left`, `yaw_right` / list: `position`, `hold_keys` |
+| `ship_ai.typewriter_controls` | number: `bank_degrees`, `pitch_degrees`, `deadband_degrees`, `pitch_lookahead_ticks`, `pitch_trim_degrees`, `minimum_ground_clearance`, `terrain_lookahead_blocks`, `launch_straight_ticks` |
+| `ship_ai.attack_run` | number: `break_off_distance`, `extension_distance`, `climb_blocks` / text: `sight_activation` |
+| `ship_ai.air_to_air` | boolean: `track_vessel_center`, `match_ballistic_height` |
 | `ship_ai` | boolean or null: `match_player_y`, `range_holding_thrust_reversal`, `recovery_circle_enabled`, `recovery_turn_enabled` |
 | `ship_ai` | null or number: `recovery_circle_degrees`, `recovery_circle_ticks`, `turn_lead_blocks` |
 | `ship_ai.air_to_air` | number: `close_distance`, `close_switch_airborne_height`, `close_switch_range`, `come_about_aft_degrees`, `come_about_max_ticks`, `come_about_release_degrees`, `correction_range`, `distance`, `distance_tolerance`, `hard_recovery_distance`, `height_offset`, `recovery_release_degrees` |
@@ -2046,6 +2240,7 @@ Use the villager faction to set relations, standing thresholds, and rewards for 
 | Object | Fields by value form |
 |---|---|
 | **Root** | validator: `allied_with`, `equipment` / boolean: `default_for_unassigned_actions`, `hostile_to_all` / list: `hostile_to` / object: `mob_types`, `standing` |
+| **Root** | text: `reputation_icon`, `reputation_hud_advancement` |
 | `mob_types` | number: `<key>` |
 | `standing` | object: `activities`, `decay`, `on_kill_mob` / number: `ally_at`, `hostile_below`, `maximum`, `minimum`, `on_break_own_ship_block`, `on_defeat_enemy_ambush`, `on_kill_enemy_claimed_mob`, `on_kill_enemy_mob`, `on_kill_own_mob`, `reputation_scale`, `start` / list: `events` / text: `mode` |
 | `standing.activities` | boolean: `gold_armor_pauses_loss` / number: `gold_armor_ticks` / validator: `restitution` / object: `rewards` |
@@ -2081,9 +2276,14 @@ The villager support resource sets the time before help arrives, the cooldown be
 
 Use the bundled default curve to vary timing, pools or tier weights across encounters. The normal and major windows govern separate budgets. Tier and pool names are map keys chosen by the author.
 
+The default curve sets `monster_kills_only` to true and `ship_defeat_kill_credit` to 5. Change `progression_kill_thresholds` for point requirements and `progression_stage_advancements` for additional advancement requirements. Set `bounty_early_chance` between 0 and 1. Omitting it or setting it to 0 keeps bounties within the player’s stage.
+
 | Object | Fields by value form |
 |---|---|
 | **Root** | boolean: `avoid_immediate_repeats`, `primary` / object: `encounter_tiers`, `follow_up`, `major_window`, `normal_window`, `pools`, `progression_kill_thresholds`, `progression_stage_advancements`, `progression_tier_weights` / number: `nearby_player_share_radius`, `retry_interval_ticks`, `ship_defeat_kill_credit` / list: `reputation_bands` |
+| **Root** | boolean: `monster_kills_only` / number: `raider_omen_multiplier`, `bounty_early_chance` / object: `kill_reinforcements` |
+| `kill_reinforcements.<entity ID>` | number: `cooldown_ticks` / object: `conditions` / list: `tiers` |
+| `kill_reinforcements.<entity ID>.tiers[]` | number: `kill_count`, `chance_percent` / list: `encounters` |
 | `encounter_tiers` | object: `<key>` |
 | `encounter_tiers.<key>` | number: `maximum_reputation`, `minimum_stage`, `minimum_victories` / text: `victory_track` |
 | `follow_up` | number: `chance_percent`, `max_chain_depth` / object: `delay_window` |
@@ -2110,7 +2310,7 @@ The naval invasion separates the defense objective, wave timing, encounter pool,
 | Object | Fields by value form |
 |---|---|
 | **Root** | object: `boss_bar`, `budget`, `encounter_overrides`, `entity_overrides`, `objective`, `quality_scaling`, `rewards`, `waves` / text: `name` / list: `pool` |
-| `boss_bar` | text: `color`, `overlay`, `progress`, `title` / validator: `phase_messages`, `phase_names`, `show_ships`, `show_timer` / boolean: `show_percent`, `show_phase`, `show_wave` |
+| `boss_bar` | text: `color`, `overlay`, `progress`, `title` / object: `phase_messages` / validator: `phase_names` / boolean: `show_ships`, `show_timer`, `show_percent`, `show_phase`, `show_wave` |
 | `boss_bar.phase_messages` | validator: `fight`, `intermission`, `objective`, `spawn`, `telegraph` |
 | `boss_bar.phase_names` | validator: `fight`, `intermission`, `objective`, `spawn`, `telegraph` |
 | `budget` | number: `base`, `carry_fraction`, `cost_bias_exponent`, `per_participant` / object: `scaling` |
@@ -2118,6 +2318,7 @@ The naval invasion separates the defense objective, wave timing, encounter pool,
 | `encounter_overrides` | null: `<key>` |
 | `entity_overrides` | boolean: `<key>` |
 | `objective` | object: `action_overrides` / text: `ambush`, `faction`, `type` / validator: `count_deaths_outside_radius`, `count_non_combat_deaths`, `duration_ticks`, `quota_per_wave` / number: `fail_at_damage_percent`, `lives_per_player`, `respawn_grace_ticks` / boolean: `lives_are_fatal` |
+| `objective` | number: `villager_radius`, `minimum_villagers`, `loss_percent`, `warn_at_damage_percent` |
 | `objective.action_overrides` | null: `absolute_y`, `altitude_controller`, `capture`, `cleanup_at_health_percent`, `lifetime_seconds`, `sable_events`, `shared_boss_id`, `source_structure`, `source_structures`, `spawn_anchor`, `spawn_height_reference` / boolean: `airworthiness_cleanup_enabled`, `avoid_line_of_sight`, `show_boss_bar` / number: `destroyed_cleanup_percent`, `lifetime_ticks` / object: `ship_ai` |
 | `objective.action_overrides.ship_ai` | boolean: `enabled` |
 | `pool[]` | text: `ambush`, `battle_group`, `biome_tag`, `role` / number: `cost`, `max_per_wave`, `min_wave`, `weight` / object: `hostile_reputation`, `spawn_distances` |
@@ -2134,7 +2335,7 @@ The naval invasion separates the defense objective, wave timing, encounter pool,
 | `waves` | boolean: `allow_faction_battles`, `change_faction_between_waves`, `enemy_health_bar`, `ready_check`, `ship_actions_only`, `single_faction` |
 | `waves` | number: `boss_every`, `count`, `downed_cleanup_ticks`, `empty_wave_retries`, `intermission_ticks`, `maximum_standoff_distance`, `opening_encounters`, `radius`, `repeat_weight`, `retry_ticks`, `spawn_distance`, `spawn_offset_y` |
 | `waves` | number: `stranded_car_cleanup_ticks`, `telegraph_ticks`, `wave_timeout_ticks`, `waves_per_extra_encounter` |
-| `waves` | validator: `highlight_remaining_percent`, `show_enemy_direction` |
+| `waves` | number: `highlight_remaining_percent` / boolean: `show_enemy_direction` |
 | `waves.action_overrides` | null: `absolute_y`, `capture`, `cleanup_at_health_percent`, `container_loot`, `lifetime_seconds`, `sable_events`, `shared_boss_id`, `source_structure`, `source_structures`, `spawn_anchor`, `spawn_height_reference` |
 | `waves.action_overrides` | boolean: `airworthiness_cleanup_enabled`, `show_boss_bar` |
 | `waves.action_overrides` | text: `combat_target_priority` |
@@ -2149,6 +2350,11 @@ Use these limits when editing a field in its matching objective, wave, pool or r
 | Field | Fallback | Allowed range |
 |---|---:|---|
 | `objective.fail_at_damage_percent` | 80 | 1 to 100 |
+| `objective.warn_at_damage_percent` | 0 | 0 up to, but below, `fail_at_damage_percent` |
+| `objective.villager_radius` | 64 | 8 to 128 |
+| `objective.minimum_villagers` | 5 | 1 to 256 |
+| `objective.loss_percent` | 80 | 1 to 100 |
+| `waves.highlight_remaining_percent` | 30 | 0 to 100 |
 | `objective.lives_per_player` | 3 | 1 to 100 |
 | `objective.respawn_grace_ticks` | 200 | 0 to 1200 |
 | `objective.duration_ticks` | 24000 | 200 to 1728000 |
