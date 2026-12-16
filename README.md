@@ -1,36 +1,55 @@
-# Ambush
+# Create Aeronautics: AMBUSH
 
-(TEMPORARY) - I am creating a modpack that will be an example for this mod. If you have ambush ideas, schematics, or suggestions please join the discord! [https://discord.gg/BHEQthrSSD](https://discord.gg/BHEQthrSSD)
+I’m putting together a modpack to show what AMBUSH can do. If you have encounter ideas, schematics, or suggestions, come share them on [Discord](https://discord.gg/BHEQthrSSD).
 
-Ambush is a NeoForge 1.21.1 mod for configurable, per-player hostile encounters. Install it on the server and connecting clients because the full feature set includes client fog/audio payloads. Encounter definitions are data-driven JSON files loaded from every server datapack under:
+A pillager patrol might be the first sign of trouble. Later, a fleet can arrive over your base, a village can come under siege, or a fishing convoy can ask for an escort across the ocean. Some encounters end when the last enemy falls. Others leave a map or compass pointing to the next fight.
 
-```text
-data/<namespace>/ambushes/<id>.json
-```
+AMBUSH is a data-driven encounter mod for **Minecraft 1.21.1 on NeoForge**. The bundled encounters range from small groups of mobs to moving airships, boats, cars, planes, and full fleets. What appears depends on your progress, location, faction standing, and installed mods.
 
-Definitions enter the runtime through a Mojang `Codec` boundary and recursive action validation. Unknown trigger/action modes and invalid bounded fields are rejected during datapack reload instead of being silently ignored.
+## Playing AMBUSH
 
-Advanced definitions use the object-form `trigger`, and easy definitions must explicitly set `"format": "easy"`. Older datapacks may need updating before they will reload. Supported compatibility mappings are documented in the authoring guide; removed fields should not be copied into new definitions.
-
-Create, Create Aeronautics/Simulated, Sable, and Create Big Cannons are optional integrations. Generic entity, sound, effect, and vanilla projectile encounters work without them. Individual vehicle encounters need the mods used by their hardware. Ambush contains its own guarded Sable assembly adapter and does not require an external assembly helper mod.
+- **Progression and advancements** unlock new encounters as you explore, craft, and fight. Some threats have specific requirements in addition to your stage.
+- **Faction reputation** changes how factions respond to you. Helping villagers can earn support and supply gifts. The optional HUD shows recent changes in standing.
+- **Ship Bounty Notices** let you take the initiative. A compass leads you to a hunt area and tracks the target once it appears. Destroying the marked ship earns emeralds. Some targets bring escorts.
+- **Raider's Draught** attracts more frequent ship encounters for 30 minutes. The usual eligibility rules still apply.
+- **Skirmishes and invasions** range from rival fleets fighting each other to cooperative battles where keeping villagers alive matters.
+- **Capture and rescue** give some encounters more than one outcome. Depending on the encounter, defeating the crew can leave a vessel available to claim.
 
 ## Installation
 
-Install `ambush-1.1.7.jar` on the server and connecting clients. It is intended to be distributed with a normal CurseForge modpack. Definitions may be bundled inside the mod or supplied by a separate datapack. Put a datapack in a world's `datapacks` directory, run `/reload`, and the definitions become available without rebuilding the mod.
+Install **Java 21**, **Minecraft 1.21.1**, and **NeoForge 21.1.228 or newer in the 21.1 series**. Use the same [AMBUSH build](https://www.curseforge.com/minecraft/mc-mods/ambush) on the server and connecting clients.
 
-Minecraft 1.21.1 uses datapack `pack_format: 48`. Java 21 is required.
+Ordinary mob encounters, vanilla projectiles, sounds, and effects work without Create. Moving vessels need the mods used by their schematics. For the bundled airships, start with Create, Sable, Create Aeronautics, and Simulated. Add Create Big Cannons for encounters that use its equipment.
 
-The mod does not edit other mods' files or require a scripting platform. Ordinary encounters use loaded-chunk placement checks. Ship assembly and other integrations have their own bounded staging requirements.
-
-Ships with cannons can damage terrain. Back up your world before testing large encounters, or use `/ambush admin safe_mode on` for AMBUSH cannon terrain protection.
+Back up your world before testing large encounters. Ships can damage terrain. See the safe mode section below for the scope of protection.
 
 ## Making your own encounters
 
-**Start here: [AMBUSH Datapack Guide](docs/AMBUSH_DATAPACK_GUIDE_1.1.7.md).** It walks through the datapack layout, easy and expanded definitions, mobs, equipment, unlocks, factions, vehicles, invasions, commands, and troubleshooting. No Java, no rebuilding — write a JSON file, run `/reload`, and test your encounter.
+Place a datapack in the world's `datapacks` folder. Minecraft 1.21.1 uses pack format 48. Encounter files go under `data/<namespace>/ambushes/<id>.json`.
 
-The guide includes complete examples copied from the bundled 1.1.7 datapack, along with a source-backed field reference. You can also download the [bundled JSON example library](docs/AMBUSH_1.1.7_BUNDLED_JSON_EXAMPLES.zip) and copy the resources you want to change. These resources already ship with Ambush; the library is for reference rather than an extra pack to install.
+For example, `data/my_pack/ambushes/night_patrol.json` becomes `my_pack:night_patrol`. After `/reload`, use `/ambush admin check my_pack:night_patrol` to check it and `/ambush my_pack:night_patrol` to start it.
 
-For a shorter introduction, see the [Easy Datapack Guide](EASY_DATAPACK_GUIDE.md). Additional topics are covered in [Full Documentation](FULL_DOCUMENTATION.md), the [Cannon Authoring Guide](CANNON_AUTHORING_GUIDE.md), and [Faction Gifts](FACTION_GIFTS.md).
+The [Easy Datapack Guide](EASY_DATAPACK_GUIDE.md) covers a first encounter. The [1.1.9 Datapack Guide](docs/AMBUSH_DATAPACK_GUIDE_1.1.9.md) includes worked examples. See [Full Documentation](FULL_DOCUMENTATION.md) for newer fields and [Faction Gifts](FACTION_GIFTS.md) for supply rewards.
+
+## Translation datapacks
+
+The [Chinese localization by ELMO_SYG](https://www.curseforge.com/minecraft/data-packs/ambush-chinese-localization-data-pack) works with AMBUSH 1.1.10 by supplying translated encounter, faction, and invasion definitions. The companion [resource pack](https://www.curseforge.com/minecraft/texture-packs/ambush-chinese-localization-resource-pack) covers items, configuration screens, and advancements.
+
+**New in builds with translation support:** a datapack can translate individual lines while keeping the installed encounter definitions. The original 1.1.10 release ignores this format.
+
+Place `pack.mcmeta` at the ZIP root and save the following file as `data/ambush/ambush_translations/strings.json` in UTF-8. These three translations are adapted from ELMO_SYG’s pack.
+
+```json
+{
+  "The Iron Tide Ship": "铁潮号",
+  "The piglins accept you": "猪灵接纳了你",
+  "The piglins tolerate you": "猪灵容忍了你"
+}
+```
+
+Keep the original wording on the left, translate the right side, and preserve placeholders such as `{wave}`. For custom encounters, replace the first `ambush` in the path with the encounter namespace.
+
+Install the ZIP in the world's `datapacks` folder and run `/reload`. Check `/datapack list enabled` and `/ambush list`. Everyone on the server shares the same translations. Higher-priority packs win per line. Missing lines retain their original wording. Disabling the pack restores the underlying definitions for new encounters. Existing named entities and saved items may keep their previous names.
 
 ## Commands
 
@@ -63,6 +82,9 @@ Help and listing are available to players. Starting or clearing encounters and t
 /ambush admin unlockall
 /ambush admin spawning
 /ambush admin spawning status
+/ambush admin vessel
+/ambush admin vessel <car|boat|airship|structure> <enable|disable>
+/ambush admin overrides
 /ambush admin spawning <id> [enable|disable]
 /ambush invasion [status]
 /ambush invasion start [profile] [waves]
@@ -125,13 +147,17 @@ Factions define relationships, mob membership, equipment, reputation and support
 
 The bundled reputation range is -10000 through 10000, with alliance at 5000. Reputation can change through kills, enemy vessel defeats, block damage and configured events. Hostile standing can affect encounter selection and threat level.
 
+In `config/ambush-common.toml`, `decayEnabled` under `[reputation]` controls passive reputation decay. Turning it off leaves reputation changes from player actions enabled.
+
 Allied villagers can provide support and periodic supply gifts. Gift quality depends on reputation, and enemy vessel defeats can improve the gift chance. Faction support and periodic gifts use separate datapack resources and scheduling rules.
 
-Natural ships share a curve-based encounter budget. At the normal rate, the bundled normal window is 40–140 active-play minutes, averaging 80 minutes; the major window is 80–160 minutes. Each listed ship does not have its own independent copy of that timer. Nearby players can share the next encounter deadline.
+Natural ships share a schedule. At 20 TPS and the default rate, the normal window is 60–140 active-play minutes and the major window is 80–140 minutes. These windows govern opportunities. Actual spawns still depend on eligibility and placement. Nearby players can share a deadline.
 
 Ordinary mob encounters, unlock consequences, faction support, gifts and invasions have their own gates. Progression stages and encounter-specific unlocks are separate requirements. First-dimension-entry encounters use a persistent world ledger and can choose one weighted patrol when a dimension is first entered after installation.
 
-## Vehicles, boats, and potato cannons
+## Vehicles, fleets, and flight
+
+Plane encounters can use chase, figure-eight, or gunship orbit flight patterns. Squadrons can mix plane types. Their handling depends on the controls and flight characteristics of each schematic.
 
 Ambush supports ground vehicles through `sable_car`. Cars use surface placement and explicit `car_controls` positions for steering, clutch, reverse and throttle hardware. Controllers support chase and broadside behavior, with configurable stopping and range holding.
 
@@ -165,7 +191,7 @@ Root trigger types are `interval`, `portal`, `block_active`, `structure`, `kill`
 
 Ordinary entity encounters use spawn groups; actions add directional waves, projectiles, sound, fog, fireworks, conditional spawns, nested encounters and structures. Equipment can use explicit items or weighted armor sets, with attributes, enchantments, drop chances and target rules.
 
-The datapack guide contains complete current examples and the field reference. Copy those rather than older compact-format examples.
+The [datapack guide](docs/AMBUSH_DATAPACK_GUIDE_1.1.9.md) contains versioned examples and the field reference. Copy those rather than older compact-format examples.
 
 ### Reusable profiles and resources
 
@@ -201,10 +227,12 @@ FTB Quests hooks can connect encounter events to tagged tasks. Contract items ca
 
 ## Optional integrations
 
-Generic encounters work without the vehicle integrations. Install the dependencies used by the encounters you want to enable:
-
+- **Minecraft Comes Alive** for compatible villager replacements.
+- **Villager Recruits** for supported recruit interactions.
 - **Create, Create Aeronautics, Simulated and Sable** for compatible moving vessels and machinery.
 - **Create Big Cannons** and supported add-ons for their weapons and ammunition.
+- **Create Aeronautics: Burner Fuel** for provisioning ship burners to match the remaining encounter lifetime, or two hours for untimed ships.
+- **Create Aeronautics Toolgun** for compatible `.excraft` ship imports.
 - **Offroad** for compatible wheeled vehicle encounters.
 - **Lootr** for supported per-player container loot.
 - **Guard Villagers** for compatible guard crews and support encounters.
