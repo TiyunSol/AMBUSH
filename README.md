@@ -1,6 +1,6 @@
 # Create Aeronautics: AMBUSH
 
-I’m putting together a modpack to show what AMBUSH can do. If you have encounter ideas, schematics, or suggestions, come share them on [Discord](https://discord.gg/BHEQthrSSD).
+For questions, bug reports, or help please join the discord! [Discord](https://discord.gg/BHEQthrSSD).
 
 A pillager patrol might be the first sign of trouble. Later, a fleet can arrive over your base, a village can come under siege, or a fishing convoy can ask for an escort across the ocean. Some encounters end when the last enemy falls. Others leave a map or compass pointing to the next fight.
 
