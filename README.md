@@ -29,7 +29,7 @@ Place a datapack in the world's `datapacks` folder. Minecraft 1.21.1 uses pack f
 
 For example, `data/my_pack/ambushes/night_patrol.json` becomes `my_pack:night_patrol`. After `/reload`, use `/ambush admin check my_pack:night_patrol` to check it and `/ambush my_pack:night_patrol` to start it.
 
-The [Easy Datapack Guide](EASY_DATAPACK_GUIDE.md) covers a first encounter. The [1.1.9 Datapack Guide](docs/AMBUSH_DATAPACK_GUIDE_1.1.9.md) includes worked examples. See [Full Documentation](FULL_DOCUMENTATION.md) for newer fields and [Faction Gifts](FACTION_GIFTS.md) for supply rewards.
+See [Full Documentation](FULL_DOCUMENTATION.md) for newer fields and [Faction Gifts](FACTION_GIFTS.md) for supply rewards.
 
 ## Translation datapacks
 
