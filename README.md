@@ -29,7 +29,7 @@ Place a datapack in the world's `datapacks` folder. Minecraft 1.21.1 uses pack f
 
 For example, `data/my_pack/ambushes/night_patrol.json` becomes `my_pack:night_patrol`. After `/reload`, use `/ambush admin check my_pack:night_patrol` to check it and `/ambush my_pack:night_patrol` to start it.
 
-See [Full Documentation](FULL_DOCUMENTATION.md) for newer fields and [Faction Gifts](FACTION_GIFTS.md) for supply rewards.
+The [AMBUSH Datapack Guide](DATAPACK_GUIDE.md) covers encounter definitions, reusable ship profiles, faction rewards, and worked examples.
 
 ## Translation datapacks
 
@@ -191,7 +191,7 @@ Root trigger types are `interval`, `portal`, `block_active`, `structure`, `kill`
 
 Ordinary entity encounters use spawn groups; actions add directional waves, projectiles, sound, fog, fireworks, conditional spawns, nested encounters and structures. Equipment can use explicit items or weighted armor sets, with attributes, enchantments, drop chances and target rules.
 
-The [datapack guide](docs/AMBUSH_DATAPACK_GUIDE_1.1.9.md) contains versioned examples and the field reference. Copy those rather than older compact-format examples.
+The [datapack guide](DATAPACK_GUIDE.md) includes worked examples and a field reference.
 
 ### Reusable profiles and resources
 
@@ -213,7 +213,7 @@ Mounted cannons support assembly, initial loading, mechanical or swivel aiming, 
 
 Per-gun activations can declare real buttons or supported native firing mounts. Physical barrel direction, range, crew, settling, ship tilt and ammunition readiness remain separate gates. Supported autocannon ammunition boxes can use configurable refill timing.
 
-A button pulse or native firing request is not confirmation of a projectile. Test visible shots, ammunition consumption and a second shot after reload. See the [Cannon Authoring Guide](CANNON_AUTHORING_GUIDE.md) before changing a gun's authored load.
+For the CBC fields and examples, see the [datapack guide](DATAPACK_GUIDE.md) and search for `cannon_assembly` or `auto_aim_turrets`.
 
 ## Health, lifecycle, rewards, and loot
 
